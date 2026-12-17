@@ -1,0 +1,37 @@
+Loaded in 0.11s | mb=(337500, 32) test=(900000, 32)
+Progress:  50,000/900,000 (  5.6%) | elapsed=   66.7s | ETA=1133.9s
+Progress: 100,000/900,000 ( 11.1%) | elapsed=  133.4s | ETA=1067.6s
+Progress: 150,000/900,000 ( 16.7%) | elapsed=  199.6s | ETA= 997.8s
+Progress: 200,000/900,000 ( 22.2%) | elapsed=  265.5s | ETA= 929.2s
+Progress: 250,000/900,000 ( 27.8%) | elapsed=  331.5s | ETA= 861.9s
+Progress: 300,000/900,000 ( 33.3%) | elapsed=  397.5s | ETA= 795.0s
+Progress: 350,000/900,000 ( 38.9%) | elapsed=  463.6s | ETA= 728.5s
+Progress: 400,000/900,000 ( 44.4%) | elapsed=  529.7s | ETA= 662.1s
+Progress: 450,000/900,000 ( 50.0%) | elapsed=  596.0s | ETA= 596.0s
+Progress: 500,000/900,000 ( 55.6%) | elapsed=  662.1s | ETA= 529.7s
+Progress: 550,000/900,000 ( 61.1%) | elapsed=  729.2s | ETA= 464.1s
+Progress: 600,000/900,000 ( 66.7%) | elapsed=  796.2s | ETA= 398.1s
+Progress: 650,000/900,000 ( 72.2%) | elapsed=  862.9s | ETA= 331.9s
+Progress: 700,000/900,000 ( 77.8%) | elapsed=  930.0s | ETA= 265.7s
+Progress: 750,000/900,000 ( 83.3%) | elapsed=  997.1s | ETA= 199.4s
+Progress: 800,000/900,000 ( 88.9%) | elapsed= 1063.5s | ETA= 132.9s
+Progress: 850,000/900,000 ( 94.4%) | elapsed= 1129.4s | ETA=  66.4s
+Progress: 900,000/900,000 (100.0%) | elapsed= 1195.0s | ETA=   0.0s
+
+=== FINAL FULL 900k BASELINE 1-NN RESULTS ===
+{
+  "method": "Fair Vectorized CPU Exact 1-NN (Full 900,000 test)",
+  "num_train": 337500,
+  "num_test": 900000,
+  "elapsed_seconds": 1195.0411131590008,
+  "elapsed_minutes": 19.917351885983347,
+  "roc_auc": 0.8413299247970648,
+  "pr_auc": 0.5426101930453275,
+  "f1_tnr95": 0.5221001800393575,
+  "acc_tnr95": 0.9239066666666667,
+  "threshold_tnr95": 0.001262584119103849,
+  "tp": 37409,
+  "fp": 41795,
+  "fn": 26689,
+  "tn": 794107
+}

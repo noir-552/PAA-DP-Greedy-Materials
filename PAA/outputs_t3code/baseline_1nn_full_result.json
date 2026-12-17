@@ -1,0 +1,16 @@
+{
+  "method": "Fair Vectorized CPU Exact 1-NN (Full 900,000 test)",
+  "num_train": 337500,
+  "num_test": 900000,
+  "elapsed_seconds": 1195.0411131590008,
+  "elapsed_minutes": 19.917351885983347,
+  "roc_auc": 0.8413299247970648,
+  "pr_auc": 0.5426101930453275,
+  "f1_tnr95": 0.5221001800393575,
+  "acc_tnr95": 0.9239066666666667,
+  "threshold_tnr95": 0.001262584119103849,
+  "tp": 37409,
+  "fp": 41795,
+  "fn": 26689,
+  "tn": 794107
+}

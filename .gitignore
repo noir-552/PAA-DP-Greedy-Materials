@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+~$*.docx
+
+# Large dataset files (>100MB GitHub limit) - hosted on GitHub Release `dataset-v1`
+PAA.zip
+*.npy
