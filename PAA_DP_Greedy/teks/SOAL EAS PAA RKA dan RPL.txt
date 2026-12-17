@@ -1,0 +1,123 @@
+
+HALAMAN 1
+SOAL EAS PAA, RKA dan RPL 
+Sifat: Close Book 
+Waktu Pengerjaan: 90 menit 
+ 
+1. Greedy 
+Di sebuah desa, terdapat seorang petani bernama Pak Raden. Pak Raden mempunyai 
+sebuah peternakan sapi yang berisi N ekor sapi yang harus diperah setiap harinya 
+(1<=N<=10000). Masing-masing sapi tersebut harus diperah pada jam-jam tertentu. 
+Jika sapi tersebut tidak diperah sesuai jamnya, maka sapi tersebut tidak akan 
+menghasilkan susu. Padahal dalam jam yang sama, Pak Raden hanya bisa memerah 
+satu sapi.  Bagaimana caranya, agar galon susu yang diperoleh Pak Raden maksimal! 
+Input: 
+- 
+Baris pertama: nilai dari N 
+- 
+Baris ke 2 sampai baris ke 1+N: jumlah galon susu yang di hasilkan dan waktu perah 
+sapi  
+Output: 
+- 
+Jumlah maksimum galon susu yang didapat Pak Raden 
+Contoh : 
+ Input: 
+ 4 
+ 10 3 
+ 7 5 
+ 8 1 
+ 2 1 
+ Output : 
+ 25 (alasan: terdapat 4 buah sapi, sapi ke 1 menghasilkan 10 galon susu dan harus 
+diperah jam 3, dan seterusnya. Maka Pak Raden hanya bisa memerah sapi no 1, 2, dan 
+3 (10+7+8=25) dan tidak memerah sapi ke 4 karena jamnya sama dengan sapi ke 3.) 
+ 
+a. Jika terdapat 10 sapi dengan kondisi sebagai berikut, berapakah jumlah galon susu 
+maksimum yang diperoleh Pak Raden? (10 points) 
+Sapi ke- 
+1 
+2 
+3 
+4 
+5 
+6 
+7 
+8 
+9 
+10 
+Hasil 
+10 
+8 
+8 
+9 
+5 
+7 
+8 
+6 
+5 
+9 
+Jam Perah 
+9 
+3 
+4 
+3 
+1 
+9 
+10 
+3 
+4 
+2 
+b. Tentukan Greedy Choice Property dari problem tersebut! (10 points) 
+c. Buatlah pseudocode dengan desain Greedy untuk menyelesaikan problem 
+tersebut! (10 points) 
+ 
+2. Dynamic Programming  
+Terdapat serangkaian huruf yang bukan palindrom, tentukan rangkaian huruf terpanjang 
+yang membentuk palindrom dari serangkaian huruf tersebut. 
+Contoh:  
+Input: “BBABCDBCAB” 
+Output: 7 (karena rangkaian huruf paling panjang dari input tersebut yang membentuk 
+palindrom adalah 7 dimana palindromnya adalah “BABCBAB” atau “BABDBAB”) 
+Abstraksi: 
+
+
+HALAMAN 2
+- 
+Pertama kali, kita harus ngecek huruf pertama (i) dan terahir (j): jika sama maka jumlah 
+huruf yang membentuk palindrom akan bertambah dua dan pencarian dilanjutkan ke huruf 
+kedua dari awal (i+1) dan huruf kedua dari akhir (j-1). Namun jika huruf ke i dan ke j tidak 
+sama, maka solusinya harus dilakukan delete pada huruf ke i ataukah huruf ke j. Karena ada 
+dua pilihan, maka harus dicari maksimumnya. 
+- 
+Recurrence dari problem tersebut adalah sebagai berikut: 
+ 
+ 
+ 
+Pertanyaan: 
+a. Buatlah pseudocode rekursi dari problem di atas! (10 points) 
+b. Buatlah pseudocode DP top down dari problem di atas! (10 points) 
+c. Buatlah tabel tabular dari problem diatas! (10 points) 
+d. Buatlah pseudocode DP bottom up dari problem di atas! (10 points) 
+e. Buatlah pseudocode rekonstruksi dari problem di atas! (10 points) 
+ 
+ 
+3. Dynamic Programming 
+Terdapat sebuah grid 1 dimensi dengan ukuran n, di mana masing-masing kotaknya bisa 
+berupa salah satu: kosong (disimbolkan dengan tanda titik (.)), koin (disimbolkan dengan 
+‘@’), dan duri (disimbolkan dengan ‘*’).  Jika sebuah agen melewati kotak yang kosong, 
+maka koin yang didapatkan tetap. Jika sebuah agen melewati kotak yang berisi koin, maka 
+koin yang didapatkan bertambah 1, jika sebuah agen melewati kotak yang berisi duri, maka 
+dia akan mati dan tidak bisa melanjutkan perjalanan. Di sini, sebuah agen hanya dapat 
+bergerak dengan: melompat 1 lompatan (dari kotak-i ke kotak-i+1 ), 2 lompatan (dari kotak -
+i, ke kotak-i+2), atau 3 lompatan (dari kotak -i, ke kotak-i+3).  
+ 
+Contoh: Jika terdapat input “.@@.**@”, maka koin maksimal yang didapatkan adalah 3 
+dolar dengan jalan yang dilalui adalah kotak ke 2,3,4,dan 7 (asumsi i dimulai dari 1). 
+ 
+Pertanyaan: 
+a. Buat abstraksi dari problem tersebut! (10 points) 
+b. Buat recurrence dari abstraksi yang anda jelaskan sebelumnya! (10 points) 
+c. Buat pseudocode rekursif dari recurrence yang anda buat! (10 points) 
+d. Buatlah pseudocode topdown with memoization dari jawaban anda pada bagian c! 
+(10 points) 
+ 

@@ -1,0 +1,37 @@
+Review D i vide & Conquer  dan  Dynamic Programming 1 Perancangan  dan  Analisis   Algoritma
+2
+3 Siapkan Selembar Kertas dan Kerjakan Soal Review Review
+Jumlah Kelinci Bulan Ke-m 4 Sepasang   kelinci   muda  ( jantan  dan  betina )  ditempatkan  di  suatu   pulau .  Pasangan   kelinci   ini   baru   beranak   setelah   mereka   berumur  dua  bulan .  Mereka   melahirkan   pasangan   kelinci   muda .  Setelah   itu ,  pasangan   kelinci  yang  sudah   beranak   ini   dapat   beranak   lagi   tiap   bulan .  Sedangkan ,  pasangan   muda  yang  dilahirkan   baru   bisa   beranak   setelah  dua  bulan .  Setelah   itu ,  bisa   beranak   tiap   bulan .  Perilaku   pasangan   kelinci  yang  baru   ini   sama   seperti   pasangan   kelinci   sebelumnya .  Buatlah   sebuah  program yang  bisa   menampilkan   jumlah   populasi   kelinci  pada  bulan   ke -m! Problem
+5 SOLUSI:  Abstraksi   Lanjut
+6 SOLUSI:  Abstraksi   Lanjut
+SOLUSI:  Abstraksi   Lanjut 7 Dari  ilustrasi   didapatkan   bahwa   jumah   populasi   kelinci  pada  bulan   ke  n  dapat   dirumuskan   dengan   persamaan   berikut F(n)=F(n-1)+F(n-2) F(1)=1 dan F(2)=1
+Agenda: Source Code	 8 Ada dua kondisi source code : top down dan bottom up
+Tugas 9 Implementasikan kedua source code fibbonaci dan hitung kompleksitas masing-masing Coba untuk input: 10, 20, 30, 40, 50, 60, 70,...100 A. Apakah kedua source code tersebut mempunyai kompleksitas yang sama? B. Kalau beda, kenapa beda? C. Kalau beda, bagaimana solusinya agar kompleksitasnya sama? D. Implementasikan solusinya
+Kompleksitas   Fibbonacci 10
+Kompleksitas   Fibbonacci 11
+Kompleksitas   Fibbonacci 12
+Pembahasan 13
+Tujuan  Perkuliahan 14 Mahasiswa mampu memahami alasan penggunaan Dynamic Programming Mahasiswa mampu memahami perancangan algoritma dengan Dynamic Programming Mahasiswa mampu menyelesaikan suatu problem dengan Dynamic Programming
+Latar Belakang 15
+Rod Cutting Problem 16 Sebuah perusahaan distributor besi baja membeli sebuah batang besi baja dalam ukuran panjang kemudian perusahaan tersebut memotong-motongnya dalam ukuran yang lebih pendek kemudian menjualnya lagi.   Tidak terdapat biaya pemotongan .  Perusahaan tersebut ingin mengetahui potongan yang terbaik yang menghasilkan laba yang maksimal.  Misal tabel harga besi baja tiap ukuran panjang adalah seperti berikut:
+Abstraksi 17 Untuk batang sepanjang n terdapat 2 n-1  cara untuk memotong, karena kita punya pilihan melakukan pemotongan atau tidak Misal 8 kemungkinan untuk memotong batang dengan panjang 4: 
+Abstraksi  (2) 18 Kesimpulan:  Nilai jual untuk batang dengan panjang r n  dengan n> 1 adalah
+Abstraksi  (3) 19 Argumen pertama  berhubungan dengan ketika tidak ada pemotongan sama sekali. n-1 argumen berikutnya berhubungan dengan nilai revenue maximal yang didapat dengan membuat potongan menjadi dua potong yaitu i dan n-i, untuk i= 1,2, ...,n-1. Dan setiap pieces, pasti mencari nilai yang maksimum yang menghasilkan nilai r i  dan r n-i . Permasalahan   tersebut   dapat   disederhanakan   dengan   dekomposisinya   terbagi   menjadi  2, yang  sebelah   kiri   dengan   tidak   dipotong  dan yang  sebelah   kanan  yang  dipotong-potong .  Sehingga persamaan di atas bisa disederhanakan menjadi: Pada persamaan berikut:
+Pseudocode 20 Uji coba program tersebut untuk data n=5,10,15,20,25,30,40,45,50 dan buatlah grafiknya
+Problem  dalam  Rod Cutting 21 Penggunaan rekursi pada algoritma tersebut tidak efisien karena rekursinya menyelesaikan problem yang sama berkali-kali. Gambar disamping merupakan tree yang menunjukkan proses pemanggilan fungsi CUT-ROD (p,n) dimana dalam hal ini n=4.  Kompleksitas
+Solusinya : 22 Setiap problem diselesaikan cukup satu kali Caranya:  1. Jika problem tersebut belum diselesaikan, maka solusinya dihitung dan disimpan 2. Jika problem tersebut sudah diselesaikan, maka solusinya tidak perlu dihitung lagi karena sudah tersimpan di tabel penyimpanan, maka kita tinggal memanggilnya. Solusi seperti ini disebut dengan  Dynamic Programming
+Teori Dynamic Programming (DP) 23
+Karakteristik  DP 24 DP menggunakan memori tambahan untuk memperkecil waktu komputasi DP mampu memperkecil waktu komputasi suatu algoritma: bahkan dari algoritma yang waktunya eksponensial menjadi polinomial Penyelesaian DP bisa menggunakan 2 pendekatan: Top down with memoization Buttom up method
+Perbedaan  DP  dengan  Divide and Conquer 25
+TOP Down with  Memoization 26 Pada pendekatan ini , prosedurnya ditulis secara rekursif tetapi dimodifikasi untuk menyimpan  hasil dari setiap sub problem (tempat penyimpanannya bisa berupa array atau hash table) Prosedurnya dimulai dengan: Membuat tabel penyimpanan dan menginisialisasi isinya Melakukan pengecekan untuk mengetahui apakah problem tersebut sudah pernah diselesaikan sebelumnya. Jika sudah, mengembalikan hasil perhitungan sebelumnya yang tersimpan.  Jika belum, maka melakukan perhitungan sesuai dengan prosedur biasanya.  Prosedur tersebut sudah di memoized sehingga mampu mengingat hasil dari perhitungan sebelumnya. Agar kita bisa menyelesaikan problem dengan top down, kita harus membuat pohon rekursinya terlebih dahulu.
+Top Down with  Memoization 27 Pengecekan apakah sub problem sudah diselesaikan Penyimpanan   dari  sub problem
+Bottom Up Method 28 Pendekatan ini melakukan penyelesaian sub problem dari yang paling kecil ke yang paling besar. Sub problem-nya diurutkan dari yang paling kecil ke yang besar dan yang paling kecil yang diselesaikan terlebih dulu. Ketika menyelesaikan suatu sub problem, sub problem yang lebih kecil sudah diselesaikan sehingga tinggal menggunakannya Setiap sub problem hanya dihitung satu kali 
+Bottom Up Method (Rod Cutting Problem) 29 Agar bisa menyelesaikan problem dengan metode bottom-up, kita harus dapat mengabstraksikan solusi dari problem dengan tabel. Berikut adalah contoh abstraksi dari rod-cutting problem 
+Bottom Up Method (Rod Cutting Problem) 30 Tempat penyimpanan sub problem Hampir sama dengan divide dan conquer sebelumnya, bedanya tdk memanggil fungsi karena subproblemnya sudah diselesaikan Solusi dari sub problem sehingga nanti bisa dipakai lagi
+Subproblem Graphs 31 Ketika kita menggunakan DP, kita harus membuat hubungan ketergantungan antar sub problem Hubungan tersebut dinyatakan dalam sub problem graph. Berikut adalah sub problem graph untuk Cut Rod problem
+Subproblem Graphs 32 Sub problem graph menyatakan tingkat ketergantungan antara satu sub problem dengan sub problem lain di dalam Dynamic Programming Kompleksitas dari Dynamic Programming bisa dilihat dari  jumlah node dan edge  di dalam sub problem graph Contoh Cut Rod Problem:
+Rekonstruksi Solusi 33
+Rekontruksi  Solusi  dari  Rod Cut 34 Pada kasus Rod Cut problem, kita dapat mengembangan pendekatan Dynamic Programming tidak hanya untuk menampilkan nilai yang optimal tetapi juga pilihan terhadap solusi yang menghasilkan nilai optimal. Caranya untuk masing-masing ukuran suatu Rod, selain menyimpan nilai maksimumnya (r j ) juga menyimpan ukuran yang optimal pada pemotongan pertama (s j ).
+Pseudocode 35 Isi dari array r dan s adalah:
+Contoh  code: 36
+TERIMA KASIH 37

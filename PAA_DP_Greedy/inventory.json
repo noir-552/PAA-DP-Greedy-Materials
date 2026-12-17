@@ -1,0 +1,110 @@
+[
+  {
+    "cmid": 409244,
+    "kind": "file",
+    "title": "CMID_409244",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=409244&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=409244&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/M_14_PAA_Algoritma_Greedy_revisi.pptx",
+    "bytes": 5249137,
+    "sha256": "4dd401c7e1f5b4fc45088c762d3738340a05a11995368ec924109fbc9d91d585",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/M_14_PAA_Algoritma_Greedy_revisi.txt"
+  },
+  {
+    "cmid": 422667,
+    "kind": "file",
+    "title": "CMID_422667",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=422667&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=422667&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/Dari Recurrence Relation ke Pseudocode.pptx",
+    "bytes": 336249,
+    "sha256": "3a47c8d20d9bf34cd8b1e5c1fd9ecb4c13cb3601f358ae6eb1cfab88e903762d",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/Dari Recurrence Relation ke Pseudocode.txt"
+  },
+  {
+    "cmid": 422671,
+    "kind": "file",
+    "title": "CMID_422671",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=422671&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=422671&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/M12 PAA.pptx",
+    "bytes": 5366924,
+    "sha256": "9651640f0755e87aa9f2e399e70a02853ea70777b0751b39ea155ece567a90e4",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/M12 PAA.txt"
+  },
+  {
+    "cmid": 426686,
+    "kind": "file",
+    "title": "CMID_426686",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=426686&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=426686&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/M13 PAA NEW.pptx",
+    "bytes": 5080597,
+    "sha256": "b48fe5c96ddae2c71f4f5e68837c40a22249cd1a09a352c40af51ee1a36542c5",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/M13 PAA NEW.txt"
+  },
+  {
+    "cmid": 431103,
+    "kind": "file",
+    "title": "CMID_431103",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=431103&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=431103&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/PAA.zip",
+    "bytes": 139278028,
+    "sha256": "7f01425fea610da38f33515464e5401980c6583dee7c2a4bc2b9cb95e71d514f",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/PAA.txt"
+  },
+  {
+    "cmid": 433733,
+    "kind": "file",
+    "title": "CMID_433733",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=433733&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=433733&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/Tugas 1.docx",
+    "bytes": 17224,
+    "sha256": "e252ebca41d2645f46125c56244085046570f006d3d8c13d2fcebb4104b0a8ab",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/Tugas 1.txt"
+  },
+  {
+    "cmid": 430327,
+    "kind": "file",
+    "title": "CMID_430327",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=430327&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=430327&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/Deskripsi Tugas 2 PAA.docx",
+    "bytes": 18313,
+    "sha256": "7d90990adbd8fac3fc6fbd77fdd612d81716b703841d7b261b04096fdcf957fe",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/Deskripsi Tugas 2 PAA.txt"
+  },
+  {
+    "cmid": 430328,
+    "kind": "file",
+    "title": "CMID_430328",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=430328&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=430328&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/LAPORAN PENUGASAN 2 PAA.pdf",
+    "bytes": 1151507,
+    "sha256": "4632a7650a08c67ca7db386feaf962a11baab0730ac4286dc6c9093d1ec94122",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/LAPORAN PENUGASAN 2 PAA.txt"
+  },
+  {
+    "cmid": 430333,
+    "kind": "file",
+    "title": "CMID_430333",
+    "section": "DP_Greedy",
+    "source": "https://classroom.its.ac.id/mod/resource/view.php?id=430333&redirect=1",
+    "url": "https://classroom.its.ac.id/mod/resource/view.php?id=430333&redirect=1",
+    "path": "/opt/data/documents/PAA_DP_Greedy/materi/files/SOAL EAS PAA RKA dan RPL.pdf",
+    "bytes": 162470,
+    "sha256": "ebdb9112656a9081fff695416eae6bdbca4b079f0c579e2567da88da884725f2",
+    "text_path": "/opt/data/documents/PAA_DP_Greedy/teks/SOAL EAS PAA RKA dan RPL.txt"
+  }
+]
