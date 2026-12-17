@@ -1,0 +1,134 @@
+[
+  {
+    "name": "1. Global PCA-Mahalanobis (RX-PCA)",
+    "leaves": 1,
+    "build_s": 0.061,
+    "inf_s": 0.0899,
+    "total_s": 0.1509,
+    "roc_auc": 0.8319,
+    "pr_auc": 0.539,
+    "f1_tnr95": 0.5252,
+    "acc_tnr95": 0.9242
+  },
+  {
+    "name": "2. PDDP-Full (d=7, nb=2, casc=20%)",
+    "leaves": 128,
+    "build_s": 0.2855,
+    "inf_s": 0.4341,
+    "total_s": 0.7196,
+    "roc_auc": 0.8416,
+    "pr_auc": 0.5997,
+    "f1_tnr95": 0.5519,
+    "acc_tnr95": 0.9272
+  },
+  {
+    "name": "2. PDDP-Full (d=6, nb=2, casc=20%)",
+    "leaves": 64,
+    "build_s": 0.2255,
+    "inf_s": 0.395,
+    "total_s": 0.6205,
+    "roc_auc": 0.8408,
+    "pr_auc": 0.5934,
+    "f1_tnr95": 0.5502,
+    "acc_tnr95": 0.927
+  },
+  {
+    "name": "2. PDDP-Full (d=7, nb=2, casc=15%)",
+    "leaves": 128,
+    "build_s": 0.2871,
+    "inf_s": 0.4252,
+    "total_s": 0.7123,
+    "roc_auc": 0.8416,
+    "pr_auc": 0.5996,
+    "f1_tnr95": 0.5519,
+    "acc_tnr95": 0.9272
+  },
+  {
+    "name": "2. PDDP-Full (d=6, nb=1, casc=15%)",
+    "leaves": 64,
+    "build_s": 0.2251,
+    "inf_s": 0.3524,
+    "total_s": 0.5776,
+    "roc_auc": 0.8406,
+    "pr_auc": 0.5921,
+    "f1_tnr95": 0.5491,
+    "acc_tnr95": 0.9269
+  },
+  {
+    "name": "3. Coreset-PDDP (64k, d=7, nb=2, casc=20%)",
+    "leaves": 128,
+    "build_s": 0.0967,
+    "inf_s": 0.4285,
+    "total_s": 0.5252,
+    "roc_auc": 0.8421,
+    "pr_auc": 0.5976,
+    "f1_tnr95": 0.5522,
+    "acc_tnr95": 0.9272
+  },
+  {
+    "name": "3. Coreset-PDDP (64k, d=6, nb=2, casc=15%)",
+    "leaves": 64,
+    "build_s": 0.069,
+    "inf_s": 0.3775,
+    "total_s": 0.4465,
+    "roc_auc": 0.8426,
+    "pr_auc": 0.6014,
+    "f1_tnr95": 0.5527,
+    "acc_tnr95": 0.9273
+  },
+  {
+    "name": "3. Coreset-PDDP (32k, d=6, nb=2, casc=15%)",
+    "leaves": 64,
+    "build_s": 0.0463,
+    "inf_s": 0.38,
+    "total_s": 0.4262,
+    "roc_auc": 0.8413,
+    "pr_auc": 0.5908,
+    "f1_tnr95": 0.5523,
+    "acc_tnr95": 0.9272
+  },
+  {
+    "name": "3. Coreset-PDDP (32k, d=6, nb=1, casc=15%)",
+    "leaves": 64,
+    "build_s": 0.0454,
+    "inf_s": 0.3535,
+    "total_s": 0.3989,
+    "roc_auc": 0.8411,
+    "pr_auc": 0.5888,
+    "f1_tnr95": 0.5515,
+    "acc_tnr95": 0.9271
+  },
+  {
+    "name": "4. Oblivious-PCA (Full, d=6, casc=15%)",
+    "leaves": 63,
+    "build_s": 0.1921,
+    "inf_s": 0.2249,
+    "total_s": 0.417,
+    "roc_auc": 0.8361,
+    "pr_auc": 0.5614,
+    "f1_tnr95": 0.5395,
+    "acc_tnr95": 0.9258
+  },
+  {
+    "name": "4. Oblivious-PCA (64k, d=6, casc=15%)",
+    "leaves": 62,
+    "build_s": 0.0512,
+    "inf_s": 0.2225,
+    "total_s": 0.2737,
+    "roc_auc": 0.836,
+    "pr_auc": 0.556,
+    "f1_tnr95": 0.5378,
+    "acc_tnr95": 0.9256
+  },
+  {
+    "name": "4. Oblivious-PCA (64k, d=7, casc=15%)",
+    "leaves": 104,
+    "build_s": 0.064,
+    "inf_s": 0.2248,
+    "total_s": 0.2889,
+    "roc_auc": 0.8353,
+    "pr_auc": 0.5248,
+    "f1_tnr95": 0.5287,
+    "acc_tnr95": 0.9246
+  }
+]
