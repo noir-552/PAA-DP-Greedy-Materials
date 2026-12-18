@@ -1,161 +1,185 @@
-# Laporan Tugas 1 — Perancangan dan Analisis Algoritma (PAA)
-## Deteksi Anomali Sub-Detik Menggunakan *Principal Direction Divisive Partitioning (PDDP)*, *Low-Dimensional PCA Routing*, *Local Mahalanobis*, dan *Cascade Boundary Probing*
+# Deteksi Anomali Sub-Detik Menggunakan *Principal Direction Divisive Partitioning*, *Low-Dimensional PCA Routing*, *Local Mahalanobis*, dan *Cascade Boundary Probing*
 
-**Mata Kuliah:** Perancangan dan Analisis Algoritma (PAA)  
-**Anggota Kelompok (Maks. 2 Orang):**  
-1. `[Nama Anggota 1]` — `[NIM 1]`  
-2. `[Nama Anggota 2]` — `[NIM 2]`  
+**`[Nama Anggota 1]`** (`[NIM 1]`) — Program Studi `[Nama Prodi]`, `[Nama Universitas]`  
+**`[Nama Anggota 2]`** (`[NIM 2]`) — Program Studi `[Nama Prodi]`, `[Nama Universitas]`
 
 ---
 
-## 1. Pendahuluan & Analisis Permasalahan
+***Abstrak*—Deteksi anomali *one-class* berbasis *memory bank* dengan algoritma *brute-force* 1-*Nearest Neighbor* (1-NN) memiliki kompleksitas komputasi $O(M \cdot N \cdot d)$ yang tidak skalabel untuk data berdimensi menengah dan berukuran besar. Pada dataset `our_AgriFood` ($N = 337.500$ data latih normal, $M = 900.000$ data uji, $d = 32$ fitur), implementasi baseline `main.py` membutuhkan waktu eksekusi 6,56 jam (23.613,56 detik), sedangkan implementasi *exact* 1-NN CPU yang telah divektorisasi secara adil masih memerlukan 19,92 menit (1.195,04 detik). Makalah ini mengusulkan kerangka deteksi anomali sub-detik berbasis paradigma *Divide and Conquer* yang menggabungkan *Principal Direction Divisive Partitioning* (PDDP), *low-dimensional* PCA-6 *routing*, pemodelan *Local Mahalanobis*, serta *Cascade Boundary Probing*. Selain itu, dievaluasi varian *Coreset-PDDP* (64k sampel latih) untuk menekan biaya konstruksi indeks. Pengujian adil CPU-vs-CPU pada mesin yang identik membuktikan bahwa solusi utama PDDP-Full (menggunakan 100% data latih dan 100% data uji) mengeksekusi seluruh proses hanya dalam 0,71 detik — menghasilkan *speedup* 1.683× terhadap Fair Exact 1-NN dan 33.259× terhadap `main.py` — sekaligus melampaui akurasi Exact 1-NN pada seluruh metrik evaluasi (ROC-AUC 0,8416 vs 0,8413; PR-AUC 0,5996 vs 0,5426; F1@TNR95 0,5519 vs 0,5221; Acc@TNR95 0,9272 vs 0,9239). Varian Coreset-PDDP 64k menekan total waktu lebih lanjut hingga 0,45 detik (*speedup* 2.656× vs Fair 1-NN) dengan ROC-AUC tertinggi sebesar 0,8426.**
 
-Deteksi anomali pada skenario *one-class / unsupervised* bertujuan memisahkan data uji yang menyimpang (*out-of-distribution* / anomali) dari distribusi data normal (*in-distribution*) tanpa label anomali saat fase pelatihan. Dataset yang diberikan (`PAA.zip`) terdiri dari tiga berkas `.npy`:
+***Kata Kunci*—Deteksi anomali, *Divide and Conquer*, *Principal Direction Divisive Partitioning* (PDDP), *Local Mahalanobis*, *Cascade Boundary Probing*, analisis algoritma empiris.**
 
-| Berkas | Dimensi | Keterangan |
+---
+
+## I. PENDAHULUAN
+
+Deteksi anomali *unsupervised* (*one-class anomaly detection*) merupakan permasalahan fundamental dalam inspeksi visual industri, pertanian presisi, dan penginderaan jauh. Pada skenario ini, sistem hanya menerima representasi fitur dari data normal (*in-distribution*) tanpa label anomali pada tahap pelatihan, lalu dituntut mengidentifikasi pola menyimpang (*out-of-distribution*) pada tahap pengujian secara akurat dan cepat [1], [2].
+
+Pendekatan non-parametrik berbasis *memory bank* dengan pencarian tetangga terdekat (*k-Nearest Neighbor*, $k$-NN) sangat populer karena sederhana dan tidak memerlukan pelatihan berbasis gradien. Namun, pencarian *exact* 1-NN secara *brute-force* memiliki kompleksitas waktu $O(M \cdot N \cdot d)$, di mana $N$ adalah jumlah vektor referensi pada `memory_bank`, $M$ adalah jumlah vektor uji, dan $d$ adalah dimensi fitur. Pada dataset `our_AgriFood` ($N = 337.500$, $M = 900.000$, $d = 32$), jumlah operasi dasar mencapai $\approx 9{,}72 \times 10^{12}$ operasi. Pada perangkat keras CPU, implementasi baseline `main.py` membutuhkan waktu 6,56 jam, sehingga tidak praktis untuk aplikasi dunia nyata.
+
+Penelitian ini menerapkan paradigma **Divide and Conquer** (serta ekstensi *coreset*) dalam mata kuliah Perancangan dan Analisis Algoritma (PAA) untuk menurunkan kompleksitas pengujian dari linear terhadap $N$ menjadi konstan $O(1)$ terhadap $N$ tanpa menggunakan akselerasi GPU. Kontribusi utama laporan ini meliputi:
+1. Analisis bottleneck komputasi, temuan bug `axis=0` pada baseline `main.py`, serta perumusan pembanding *Fair Vectorized Exact 1-NN* (CPU-vs-CPU) secara penuh pada 900.000 data uji.
+2. Desain algoritma **FastPDDP-Mahalanobis** yang memadukan PDDP [3], *low-dimensional* PCA-6 *routing* [4], *Local Mahalanobis whitening* [2], [5], dan *Cascade Boundary Probing* [6], [7] hingga menembus waktu eksekusi **di bawah 1 detik (`0,71` detik full data; `0,45` detik dengan coreset 64k)**.
+3. Validasi kompleksitas teoritis dan empiris (*scaling* terhadap $N$) serta *ablation study* lengkap pada mesin yang identik.
+
+---
+
+## II. TINJAUAN PUSTAKA
+
+Metode deteksi anomali berbasis *memory bank* modern dipopulerkan oleh **PatchCore** (Roth dkk., 2022) [1], yang menyimpan fitur *patch* normal dan mereduksi redundansi *memory bank* melalui *greedy coreset subsampling*. Sementara itu, **PaDiM** (Defard dkk., 2020) [2] dan **CBAD** (*Cluster-Based Anomaly Detection*, Carlotto, 2005) [5] menunjukkan bahwa pemodelan distribusi normal menggunakan parameter Gaussian lokal $(\mu_c, \Sigma_c)$ dengan jarak Mahalanobis mampu menghilangkan kebutuhan memindai seluruh vektor latih mentah sekaligus lebih sensitif terhadap korelasi antar fitur.
+
+Untuk mempercepat pengindeksan ruang fitur berdimensi menengah hingga tinggi, **Boley (1998)** [3] memperkenalkan *Principal Direction Divisive Partitioning* (PDDP) — algoritma *hierarchical divisive clustering* berparadigma *Divide and Conquer* yang membelah klaster secara rekursif berdasarkan proyeksi komponen utama pertama (PC1) tanpa iterasi *k-means*. **Dasgupta dan Freund (2008)** [4] membuktikan secara teoritis bahwa pohon proyeksi mampu beradaptasi pada *manifold* berdimensi intrinsik rendah. Pada sisi pencarian, **Muja dan Lowe (2014)** [6] merumuskan struktur pohon hierarkis dengan penelusuran batas klaster (*boundary-aware search*), sedangkan **Bilal dan Hanif (2025)** [7] menunjukkan efektivitas arsitektur *cascade* berbasis subruang PCA untuk deteksi anomali visual berkecepatan tinggi.
+
+---
+
+## III. FORMULASI MASALAH DAN ANALISIS BASELINE
+
+### A. Karakteristik Dataset (`PAA.zip`)
+Seluruh eksperimen hanya menggunakan tiga berkas `.npy` murni dari `PAA.zip` (Tabel I). Sesuai aturan tugas, `features_test` dan `AgriFood_labels.npy` tidak pernah digunakan pada tahap *training/build*.
+
+**TABEL I. RINGKASAN STRUKTUR DATASET `our_AgriFood`**
+
+| Berkas (`.npy`) | Ukuran | Peran |
 | :--- | :--- | :--- |
-| `our_AgriFood_memory_bank.npy` | $N = 337.500 \times 32$ | Fitur data *train* (seluruhnya diasumsikan normal, tanpa label) |
-| `our_AgriFoodall_features.npy` | $M = 900.000 \times 32$ | Fitur data *test* ($1000 \times 900$ piksel/sampel) |
-| `AgriFood_labels.npy` | $1000 \times 900$ | Label evaluasi (`0` = normal, `1` = anomali; hanya dipakai saat evaluasi) |
+| `our_AgriFood_memory_bank.npy` | $337.500 \times 32$ | Data latih normal (*in-distribution*, tanpa label) |
+| `our_AgriFoodall_features.npy` | $900.000 \times 32$ | Data uji ($1000 \times 900$ piksel/sampel) |
+| `AgriFood_labels.npy` | $1000 \times 900$ | Label evaluasi (`0`: normal, `1`: anomali) |
 
-### 1.1 Analisis Bottleneck Baseline `main.py`
-Program baseline `main.py` menerapkan pendekatan *brute-force* 1-NN terhadap seluruh `memory_bank`:
-- **Kompleksitas Teoritis:** $O(M \cdot N \cdot d) = 900.000 \times 337.500 \times 32 \approx 9{,}72 \times 10^{12}$ operasi dasar.
-- **Bottleneck Implementasi:** Iterasi Python `for i in range(900000)` mengalokasikan array temporer `(337500, 32)` (~43 MB) pada setiap iterasi ($\approx 38{,}8$ TB total alokasi memori) disertai 900.000 panggilan `print`. Akibatnya, eksekusi penuh pada CPU server memakan waktu **6,56 jam (`23.613,56` detik)**.
-- **Temuan Penting pada `main.py`:** Pada baris 38 `main.py`, tertulis `np.linalg.norm(memory_bank - features_test[i], axis=0)` (`axis=0` menghitung norm per fitur sebanyak 32 angka, bukan jarak Euclidean ke 337.500 sampel train yang seharusnya `axis=1`). Hal ini menurunkan akurasi `main.py` asli ke ROC-AUC `0,7186` (PR-AUC `0,2382`). Agar perbandingan kecepatan algoritmik dan akurasi benar-benar **adil (CPU-vs-CPU)**, kami juga menjalankan baseline **Fair Vectorized Exact 1-NN (`axis=1`)** penuh pada seluruh 900.000 data test di mesin yang sama (`19,92 menit` / `1.195,04` detik, ROC-AUC `0,8413`, PR-AUC `0,5426`).
+Analisis spektral pada `our_AgriFood_memory_bank.npy` mengungkap dua properti kunci: (1) **dimensi intrinsik sangat rendah**, di mana 2 komponen PCA pertama menjelaskan **93,39%** variansi dan 4 komponen pertama menjelaskan **98,54%** variansi; serta (2) **anomali kuat pada arah variansi kecil**, sehingga metrik Euclidean standar yang memboboti seluruh dimensi secara seragam menjadi kurang optimal dibanding metrik Mahalanobis.
 
-### 1.2 Karakteristik Geometris Dataset
-Eksplorasi spektral pada `our_AgriFood_memory_bank.npy` menunjukkan dua sifat penting:
-1. **Dimensi intrinsik sangat rendah:** 2 komponen PCA pertama menjelaskan **93,39%** variansi dan 4 komponen pertama menjelaskan **98,54%** variansi.
-2. **Anomali dominan pada arah variansi kecil:** jarak Euclidean standar memperlakukan seluruh 32 fitur dengan bobot sama sehingga anomali halus mudah tertutup fitur bervariansi besar. Sebaliknya, **jarak Mahalanobis lokal** menormalisasi skala dan korelasi antar fitur sehingga lebih sensitif terhadap penyimpangan halus.
+### B. Analisis Bottleneck dan Temuan Bug pada `main.py`
+Baseline `main.py` menjalankan loop Python 900.000 iterasi dengan alokasi array temporer `(337500, 32)` (~43 MB per iterasi; total $\approx 38{,}8$ TB alokasi memori) dan 900.000 operasi `print`, menghasilkan waktu eksekusi riil **23.613,56 detik (6,56 jam)** pada CPU server. Selain itu, ditemukan bug pada baris 38 `main.py`: `np.linalg.norm(memory_bank - features_test[i], axis=0)` menghitung norm per fitur (32 nilai) alih-alih jarak ke 337.500 sampel latih (`axis=1`), menyebabkan ROC-AUC `main.py` asli hanya `0,7186` (PR-AUC `0,2382`).
+
+### C. Perumusan Fair Baseline (CPU-vs-CPU)
+Agar perbandingan kecepatan mencerminkan **perbedaan algoritmik murni** dan bukan sekadar efek vektorisasi loop Python, kami juga mengimplementasikan **Fair Vectorized Exact 1-NN** (`axis=1`, *batched matrix multiplication* pada CPU yang sama, tanpa GPU) dan menjalankannya penuh pada 900.000 data uji. Baseline adil ini membutuhkan waktu **1.195,04 detik (19,92 menit)** dengan ROC-AUC `0,8413` dan PR-AUC `0,5426`.
 
 ---
 
-## 2. Desain Algoritma Solusi
+## IV. METODE YANG DIUSULKAN: FAST PDDP-MAHALANOBIS
 
-Selaras dengan tujuan tugas — penerapan paradigma **Divide and Conquer** (dan ekstensi **Greedy / Coreset**) untuk *hierarchical clustering* + *Mahalanobis distance* — kami merancang arsitektur **FastPDDP-Mahalanobis** (`PAA/solution.py`) yang menggabungkan empat teknik dari literatur ilmiah:
+Kami merancang arsitektur **FastPDDP-Mahalanobis** (`PAA/solution.py`) yang memetakan *memory bank* non-parametrik menjadi model *piecewise-Gaussian* berbasis pohon biner hierarkis melalui empat komponen terintegrasi.
 
-1. ***Principal Direction Divisive Partitioning* (PDDP — Boley, 1998):** Paradigma **Divide & Conquer** *top-down* murni yang mempartisi `memory_bank` secara rekursif berdasarkan arah variansi utama lokal (PC1) dan ambang batas median, tanpa iterasi *k-means* yang mahal.
-2. ***Low-Dimensional PCA-6 Routing* (Dasgupta & Freund, 2008):** Karena dimensi intrinsik dataset rendah, navigasi pohon dilakukan pada 6 komponen PCA teratas ($k = 6 \ll 32$), memangkas biaya proyeksi dan akses memori lebih dari 5 kali.
-3. ***Local Mahalanobis Modeling* (CBAD — Carlotto, 2005; PaDiM — Defard et al., 2020):** Setiap *leaf* merangkum distribusi normal lokalnya menjadi mean $\mu_c$ dan matriks *whitening* terregularisasi $W_c = (\Sigma_c + \lambda I)^{-1/2}$ ($\lambda = 10^{-7}$), sehingga saat *inference* seluruh 337.500 titik mentah tidak perlu di-scan lagi.
-4. ***Cascade Boundary Probing* (Muja & Lowe, 2014; Bilal & Hanif, 2025):** Untuk mencegah *false positive* pada titik normal yang berada di dekat batas partisi, dilakukan pengecekan ulang ke $p = 2$ *leaf* tetangga terdekat **hanya pada top-$15\%$ kandidat skor tertinggi** menggunakan `argpartition` berbiaya $O(M)$.
+### A. Proyeksi Routing Berdimensi Rendah (PCA-6)
+Pada tahap `fit()`, seluruh matriks `memory_bank` dipusatkan terhadap mean global $\bar{\mu}$. Dari sampel kovariansi global (16.384 titik), diambil $k = 6$ vektor eigen teratas $P \in \mathbb{R}^{32 \times 6}$ [4]. Data latih diproyeksikan menjadi $R = X P \in \mathbb{R}^{N \times 6}$ khusus untuk navigasi pohon, memangkas biaya proyeksi dan *memory bandwidth* lebih dari 5× tanpa membuang 32 fitur asli saat perhitungan skor anomali.
 
-Sebagai varian optimasi tambahan, kami juga mengevaluasi **Coreset-PDDP 64k** yang menambahkan *coreset subsampling* (terinspirasi **PatchCore — Roth et al., 2022**) pada fase *build* ($N_{\text{sub}} = 65.536$).
+### B. Partisi Rekursif Top-Down PDDP (Divide & Conquer)
+Pohon biner dibangun secara rekursif (*Divide*) mulai dari *root* hingga kedalaman `max_depth` ($L = 7$, menghasilkan 128 *leaf*) atau ukuran node $\le 128$ [3]:
+1. Pada setiap node internal, dihitung arah variansi utama lokal $w \in \mathbb{R}^6$ (PC1) dari matriks kovariansi kecil $6 \times 6$ pada sampel hingga 1.024 titik.
+2. Titik diproyeksikan ke skalar $z = R_{\text{node}} w$ dan dipotong tepat pada nilai median $\tau = \text{median}(z)$ menjadi partisi kiri ($z \le \tau$) dan kanan ($z > \tau$).
 
-### 2.1 Pseudocode Algoritma
+Berbeda dengan *Bisecting 2-Means* yang memerlukan iterasi berulang pada 32 fitur, PDDP hanya membutuhkan satu proyeksi linier pada 6 fitur, sehingga memangkas waktu *build* hampir 10×.
+
+### C. Pemodelan Local Mahalanobis Whitening per Leaf
+Pada setiap *leaf* $c$, distribusi data normal lokal diringkas menjadi mean $\mu_c \in \mathbb{R}^{32}$ dan kovariansi terregularisasi $\Sigma_c = \text{Cov}(X_c) + \lambda I$ ($\lambda = 10^{-7}$) [2], [5]. Melalui dekomposisi eigen $\Sigma_c = Q_c \Lambda_c Q_c^T$, disimpan matriks *whitening* $W_c = Q_c \Lambda_c^{-1/2}$ dan vektor offset terproyeksi $b_c = (\bar{\mu} + \mu_c) W_c$. Saat pengujian, jarak Mahalanobis lokal dihitung langsung sebagai:
+
+$$s_c(x) = \sqrt{(x - \mu_c^{\text{raw}})^T \Sigma_c^{-1} (x - \mu_c^{\text{raw}})} = \| x W_c - b_c \|_2$$
+
+Formulasi ini menghindari alokasi array temporer `x - mu` sebesar 115 MB untuk 900.000 data uji dan memanfaatkan operasi GEMM BLAS secara optimal.
+
+### D. Cascade Boundary Probing dan Varian Coreset-PDDP
+Titik normal di dekat hyperplane pemisah berisiko mendapat skor tinggi (*false positive*). Pengecekan ke $p = 2$ *leaf* tetangga terdekat menurunkan skornya melalui $s'(x) = \min(s_c(x), s_{\text{nb1}}(x), s_{\text{nb2}}(x))$ [6]. Namun, titik yang skor awalnya sudah rendah pasti normal dan tidak perlu diperiksa ulang. Oleh karena itu, diterapkan **Cascade Boundary Probing** [7]: menggunakan `np.argpartition` berbiaya $O(M)$, pengecekan 2 *leaf* tetangga hanya dijalankan pada **top-15% kandidat skor tertinggi**, menghemat **85%** komputasi probing tanpa menurunkan akurasi.
+
+Sebagai varian optimasi tambahan, **Coreset-PDDP 64k** menerapkan *subsampling coreset* sebesar $N_{\text{sub}} = 65.536$ (~19,4% `memory_bank`, terinspirasi [1]) sebelum tahap *build* dengan kedalaman $L = 6$ (64 *leaf*).
+
+### E. Pseudocode dan Analisis Kompleksitas Teoritis
 
 ```text
-ALGORITHM Fit_PDDP_Mahalanobis(M, max_depth=7, k=6, lambda=1e-7)
-  // Input: memory_bank M (N x d) — tanpa menyentuh data test/label
+ALGORITHM Fit_PDDP_Mahalanobis(M, L=7, k=6, lambda=1e-7)
   1. global_mean <- mean(M);  X <- M - global_mean
-  2. P <- top-k eigenvectors dari Cov(sample(X))          // Basis routing PCA-6 (d x k)
-  3. R <- X @ P                                           // Proyeksi routing (N x k)
-  4. root <- BuildNode(indices={0..N-1}, depth=0):
-       IF depth >= max_depth OR |indices| <= min_leaf_size:
-           Hitung mean lokal mu_c dan Cov_c = Cov(X[indices]) + lambda * I
-           Hitung whitening W_c = Cov_c^(-1/2) dan offset b_c = (global_mean + mu_c) @ W_c
+  2. P <- top-k eigenvectors(Cov(sample(X, 16384)))      // PCA-6 basis (d x k)
+  3. R <- X @ P                                          // Routing space (N x k)
+  4. root <- BuildNode(idx={0..N-1}, depth=0):
+       IF depth >= L OR |idx| <= 128:
+           mu_c <- mean(X[idx]);  Cov_c <- Cov(X[idx]) + lambda * I
+           W_c <- Cov_c^(-1/2);   b_c <- (global_mean + mu_c) @ W_c
            RETURN Leaf(b_c, W_c)
-       w <- eigenvector utama dari Cov(sample(R[indices])) // Arah PC1 lokal (k x k)
-       proj <- R[indices] @ w;  thresh <- median(proj)     // Divide (Boley, 1998)
-       RETURN Node(w, thresh, BuildNode(proj <= thresh, depth+1), BuildNode(proj > thresh, depth+1))
-  5. Untuk setiap leaf c, simpan p=2 leaf tetangga terdekat berdasarkan centroid di ruang R.
+       w <- PC1(Cov(sample(R[idx], 1024)))               // PDDP 6x6 split [3]
+       proj <- R[idx] @ w;  tau <- median(proj)
+       RETURN Node(w, tau, BuildNode(proj<=tau, depth+1), BuildNode(proj>tau, depth+1))
+  5. Precompute p=2 leaf tetangga terdekat per leaf pada ruang R.
 
 ALGORITHM Predict_Scores(X_test, p=2, c_top=0.15)
-  1. R_test <- X_test @ P - (global_mean @ P)             // O(M * d * k)
-  2. leaf_ids <- TraverseBatch(root, R_test)              // O(M * L * k) — bebas N
-  3. scores[i] <- || X_test[i] @ W_{leaf[i]} - b_{leaf[i]} ||_2   // Local Mahalanobis
-  4. cand <- ArgPartitionTop(scores, top c_top * M)       // O(M) — Cascade Probing
-  5. FOR nb IN 1..p:
-       scores[cand] <- min(scores[cand], LocalMahalanobis(X_test[cand], neighbor[leaf[cand], nb]))
+  1. R_test <- X_test @ P - (global_mean @ P)            // O(M * d * k)
+  2. leaf_ids <- TraverseBatch(root, R_test)             // O(M * L * k)
+  3. scores[i] <- || X_test[i] @ W_{leaf[i]} - b_{leaf[i]} ||_2
+  4. cand <- ArgPartitionTop(scores, top c_top * M)      // O(M) Cascade [7]
+  5. FOR j = 1..p:
+       scores[cand] <- min(scores[cand], LocalMaha(X_test[cand], nb[leaf[cand], j]))
   6. RETURN scores
 ```
 
-### 2.2 Analisis Kompleksitas Teoritis (Big-O)
+**TABEL II. PERBANDINGAN KOMPLEKSITAS TEORITIS (BIG-O)**
 
-| Metode | Kompleksitas Build (*Training*) | Kompleksitas Query (*Testing*) | Ketergantungan Query thd $N$ |
+| Metode | Kompleksitas Build | Kompleksitas Query ($M$ uji) | Skala Query thd $N$ |
 | :--- | :--- | :--- | :--- |
-| **Baseline 1-NN (`main.py` / Fair)** | $O(1)$ | $O(M \cdot N \cdot d)$ | **Linear** terhadap $N$ |
-| **v1: Bisecting 2-Means + Local Maha** | $O(N \cdot L \cdot I \cdot d + N \cdot d^2)$ ($I=6$) | $O(M \cdot L \cdot d + 3 M \cdot d^2)$ | Konstan $O(1)$ |
-| **Solusi Utama: PDDP-Full (`solution.py`)** | $O(N \cdot L \cdot k + N \cdot d^2)$ ($k=6$) | $O(M \cdot L \cdot k + 1{,}3 M \cdot d^2)$ | **Konstan $O(1)$** |
-| **Varian: Coreset-PDDP 64k** | $O(N_{\text{sub}} \cdot L \cdot k + N_{\text{sub}} \cdot d^2)$ | $O(M \cdot L \cdot k + 1{,}3 M \cdot d^2)$ | **Konstan $O(1)$** |
+| Baseline 1-NN (`main.py` / Fair) | $O(1)$ | $O(M \cdot N \cdot d)$ | Linear $O(N)$ |
+| v1: Bisecting 2-Means + Maha | $O(N L I d + N d^2)$ | $O(M L d + 3 M d^2)$ | Konstan $O(1)$ |
+| **PDDP-Full (Solusi Utama)** | $O(N L k + N d^2)$ | $O(M L k + 1{,}3 M d^2)$ | **Konstan $O(1)$** |
+| **Coreset-PDDP 64k (Varian)** | $O(N_{\text{sub}} L k + N_{\text{sub}} d^2)$ | $O(M L k + 1{,}3 M d^2)$ | **Konstan $O(1)$** |
 
 ---
 
-## 3. Metodologi Pengujian Adil (CPU vs CPU)
+## V. HASIL DAN ANALISIS EKSPERIMEN
 
-Sesuai ketentuan tugas (*"yang dibandingkan adalah kecepatan algoritmanya, jadi kalau solusi diselesaikan dengan GPU maka KNN juga harus menggunakan GPU"*), **seluruh eksperimen (baseline maupun solusi) dijalankan pada satu mesin dan perangkat keras CPU yang persis sama**:
-- **Lingkungan Pengujian:** Homeserver VM `t3code` — Intel Core i7-9700T (4 vCPU, CPU-only), RAM 7,8 GiB, Python 3.12.3, NumPy & scikit-learn.
-- **Data Pengujian:** 100% penuh (`337.500` train, `900.000` test, **tanpa sampling**) untuk semua metode pada tabel perbandingan utama.
-- **Metrik Evaluasi:** Konsisten 100% dengan `main.py`, yaitu **ROC-AUC**, **PR-AUC**, **F1@TNR95**, dan **Accuracy@TNR95** (threshold dipilih pada $\text{FPR} \le 0{,}05$).
+### A. Lingkungan dan Protokol Pengujian Adil
+Seluruh metode (baseline dan solusi) dijalankan pada perangkat keras CPU yang sama tanpa GPU: **Homeserver VM `t3code`** (Intel Core i7-9700T, 4 vCPU, RAM 7,8 GiB, Python 3.12.3, NumPy & scikit-learn). Evaluasi pada Tabel III dilakukan penuh pada **100% data uji (`900.000` sampel, tanpa sampling)** dengan metrik identik `main.py`: ROC-AUC, PR-AUC, F1@TNR95, dan Acc@TNR95 ($\text{FPR} \le 0{,}05$).
 
----
+### B. Perbandingan Utama dan Ablation Study
 
-## 4. Hasil Eksperimen & Analisis Perbandingan
+**TABEL III. PERBANDINGAN PERFORMA DAN WAKTU EKSEKUSI (FULL 900.000 DATA UJI, CPU `t3code`)**
 
-### 4.1 Perbandingan Utama: Waktu & Performa (Full 900.000 Data Test, CPU `t3code`)
-
-| Metode | Build + Inf = **Total Waktu** | Speedup vs Fair 1-NN | Speedup vs `main.py` | ROC-AUC | PR-AUC | F1@TNR95 | Acc@TNR95 |
+| Metode | Build + Inf = **Total** | vs Fair 1-NN | vs `main.py` | ROC-AUC | PR-AUC | F1@95 | Acc@95 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Baseline `main.py` Asli** (`axis=0`) | **23.613,56 dtk** (6,56 jam) | — | 1,0x | 0,7186 | 0,2382 | 0,3242 | 0,9051 |
-| **Baseline Fair Vectorized Exact 1-NN** (`axis=1`) | **1.195,04 dtk** (19,92 mnt) | 1,0x | 19,8x | 0,8413 | 0,5426 | 0,5221 | 0,9239 |
-| *Ablation 1:* Global PCA-Mahalanobis (RX-PCA) | 0,06 + 0,09 = **0,15 dtk** | 7.967x | 157.424x | 0,8319 | 0,5390 | 0,5252 | 0,9242 |
-| *Ablation 2:* Bisecting 2-Means + Local 1-NN | 4,42 + 7,09 = **11,51 dtk** | 103,8x | 2.052x | 0,8412 | 0,5500 | 0,5238 | 0,9241 |
-| *Ablation 3:* Bisecting 2-Means + Local Maha (v1) | 2,73 + 2,22 = **4,96 dtk** | 240,9x | 4.761x | 0,8423 | **0,6026** | **0,5556** | **0,9276** |
-| **Solusi Utama: PDDP-Full (100% Train, 128 leaf)** | 0,29 + 0,42 = **0,71 dtk** | **1.683x** | **33.259x** | **0,8416** | **0,5996** | **0,5519** | **0,9272** |
-| **Varian Tercepat: Coreset-PDDP 64k (64 leaf)** | 0,07 + 0,37 = **0,45 dtk** | **2.656x** | **52.475x** | **0,8426** | **0,6014** | **0,5527** | **0,9273** |
+| Baseline `main.py` Asli (`axis=0`) | **23.613,56s** (6,56 jam) | — | 1,0× | 0,7186 | 0,2382 | 0,3242 | 0,9051 |
+| Fair Vectorized Exact 1-NN (`axis=1`) | **1.195,04s** (19,92 mnt) | 1,0× | 19,8× | 0,8413 | 0,5426 | 0,5221 | 0,9239 |
+| *Ablation 1:* Global PCA-Mahalanobis | 0,06 + 0,09 = **0,15s** | 7.967× | 157.424× | 0,8319 | 0,5390 | 0,5252 | 0,9242 |
+| *Ablation 2:* Bisecting + Local 1-NN | 4,42 + 7,09 = **11,51s** | 103,8× | 2.052× | 0,8412 | 0,5500 | 0,5238 | 0,9241 |
+| *Ablation 3:* Bisecting + Maha (v1) | 2,73 + 2,22 = **4,96s** | 240,9× | 4.761× | 0,8423 | **0,6026** | **0,5556** | **0,9276** |
+| **PDDP-Full (Utama, 100% Train)** | 0,29 + 0,42 = **0,71s** | **1.683×** | **33.259×** | **0,8416** | **0,5996** | **0,5519** | **0,9272** |
+| **Coreset-PDDP 64k (Varian)** | 0,07 + 0,37 = **0,45s** | **2.656×** | **52.475×** | **0,8426** | **0,6014** | **0,5527** | **0,9273** |
 
-**Analisis Hasil Utama:**
-1. **Speedup Algoritmik Murni Sub-Detik:** Menggunakan 100% data `memory_bank` dan 100% data test, **PDDP-Full** menyelesaikan seluruh proses dalam **0,71 detik** — **1.683x lebih cepat** daripada Fair Vectorized Exact 1-NN (`19,92 menit`) dan **33.259x lebih cepat** daripada `main.py` asli (`6,56 jam`). Dengan *coreset* 64k, waktu turun menjadi **0,45 detik** (**2.656x** vs Fair 1-NN, **52.475x** vs `main.py`).
-2. **Keunggulan Performa Deteksi:** Tidak hanya lebih cepat, PDDP-Full dan Coreset-PDDP 64k **mengungguli Exact 1-NN di seluruh metrik** — terutama **PR-AUC naik +0,057 hingga +0,059** (`0,5426` → `0,5996` / `0,6014`) dan **F1@TNR95 naik +0,030** (`0,5221` → `0,5519` / `0,5527`). Pada confusion matrix PDDP-Full (`TNR = 95%`), diperoleh `TP = 40.355`, `FP = 41.795`, `FN = 23.743`, `TN = 794.107`.
-3. **Bukti Ablation Study:** Model global tunggal (*Global PCA-Mahalanobis*, `0,15s`) memang sangat cepat tetapi PR-AUC turun ke `0,5390` karena distribusi normal bersifat multi-modal. Partisi hierarkis PDDP mengangkat PR-AUC ke `0,5996` sekaligus mempertahankan waktu eksekusi **< 1 detik**.
+Berdasarkan Tabel III, **PDDP-Full** menyelesaikan pemodelan seluruh 337.500 data latih dan inferensi 900.000 data uji hanya dalam **0,71 detik** (*speedup* **1.683×** terhadap Fair Exact 1-NN dan **33.259×** terhadap `main.py`). Dibandingkan v1 (*Bisecting 2-Means*, 4,96 detik), gabungan PDDP + PCA-6 *routing* + *Cascade Probing* mempercepat eksekusi **7,0×** dengan akurasi yang tetap setara. Secara kualitas deteksi, PDDP-Full mengungguli Exact 1-NN pada seluruh metrik — terutama lonjakan **PR-AUC sebesar +0,057** (`0,5426` → `0,5996`) dan **F1@TNR95 sebesar +0,030** (`0,5221` → `0,5519`), dengan *confusion matrix* pada TNR=95%: `TP = 40.355`, `FP = 41.795`, `FN = 23.743`, `TN = 794.107`. Varian **Coreset-PDDP 64k** mencapai waktu tercepat **0,45 detik** (*speedup* **2.656×**) sekaligus **ROC-AUC tertinggi (`0,8426`)**.
 
----
+### C. Analisis Algoritma Empiris (Scaling terhadap $N$)
+Untuk memverifikasi kompleksitas secara empiris, ukuran `memory_bank` divariasikan pada $N \in \{20\text{k}, 50\text{k}, 100\text{k}, 200\text{k}, 337{,}5\text{k}\}$ dengan data uji penuh $M = 900.000$ (Tabel IV dan Gbr. 1).
 
-### 4.2 Analisis Algoritma Empiris (Scaling Ukuran Data Train $N$)
+**TABEL IV. EMPIRICAL SCALING UKURAN DATA LATIH $N$ VS WAKTU EKSEKUSI 900.000 DATA UJI**
 
-Untuk memverifikasi kompleksitas teoritis secara empiris, ukuran `memory_bank` divariasikan pada $N \in \{20\text{k}, 50\text{k}, 100\text{k}, 200\text{k}, 337{,}5\text{k}\}$ sementara data test tetap penuh ($M = 900.000$):
-
-| $N$ (train) | Fair Exact 1-NN (est 900k) | PDDP-Full Build | PDDP-Full Inference (900k) | PDDP-Full Total | Algorithmic Speedup |
+| $N$ (Train) | Fair 1-NN (est) | PDDP Build | PDDP Inf (900k) | PDDP Total | Speedup |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 20.000 | 50,8 dtk | 0,06 dtk | **0,42 dtk** | 0,48 dtk | 106,5x |
-| 50.000 | 125,4 dtk | 0,08 dtk | **0,42 dtk** | 0,50 dtk | 248,8x |
-| 100.000 | 246,9 dtk | 0,11 dtk | **0,42 dtk** | 0,54 dtk | 460,9x |
-| 200.000 | 497,1 dtk | 0,17 dtk | **0,43 dtk** | 0,60 dtk | 822,8x |
-| 337.500 | 856,0 dtk | 0,27 dtk | **0,41 dtk** | 0,67 dtk | **1.273,6x** |
+| 20.000 | 50,8 dtk | 0,06 dtk | **0,42 dtk** | 0,48 dtk | 106,5× |
+| 50.000 | 125,4 dtk | 0,08 dtk | **0,42 dtk** | 0,50 dtk | 248,8× |
+| 100.000 | 246,9 dtk | 0,11 dtk | **0,42 dtk** | 0,54 dtk | 460,9× |
+| 200.000 | 497,1 dtk | 0,17 dtk | **0,43 dtk** | 0,60 dtk | 822,8× |
+| 337.500 | 856,0 dtk | 0,27 dtk | **0,41 dtk** | 0,67 dtk | **1.273,6×** |
 
-Terlihat jelas secara empiris:
-- Waktu **Fair Exact 1-NN** bertumbuh **linear $O(N)$** seiring bertambahnya $N$ (naik ~16,8x saat $N$ naik 16,875x).
-- Waktu **inference PDDP-Full** untuk 900.000 titik tetap **konstan di `0,41–0,43 detik`** pada seluruh skala $N$, membuktikan bahwa kompleksitas query benar-benar **independen terhadap $N$**.
+Hasil empiris mengonfirmasi analisis Big-O: waktu Fair Exact 1-NN meningkat secara linear terhadap $N$, sedangkan waktu inferensi PDDP-Full untuk 900.000 titik tetap **konstan pada `0,41–0,43` detik** di seluruh skala $N$.
 
----
+### D. Evaluasi Visual (Kurva ROC/PR dan Mask Prediksi)
 
-### 4.3 Visualisasi Hasil
+![Gbr. 1. Empirical Scaling](outputs_t3code/empirical_scaling.png)  
+*Gbr. 1. Grafik empirical time complexity scaling (skala log) dan algorithmic speedup PDDP-Full terhadap Fair Exact 1-NN pada CPU `t3code`.*
 
-#### Grafik Empirical Scaling & Speedup
-![Empirical Scaling](outputs_t3code/empirical_scaling.png)
+![Gbr. 2. Kurva ROC dan PR](outputs_t3code/roc_pr_curves.png)  
+*Gbr. 2. Perbandingan kurva ROC dan Precision-Recall pada seluruh 900.000 data uji (PDDP-Full vs Coreset-PDDP 64k vs Fair Exact 1-NN).*
 
-#### Kurva ROC dan Precision-Recall (Full 900.000 Data Test)
-![ROC dan PR Curves](outputs_t3code/roc_pr_curves.png)
-
-#### Perbandingan Mask Prediksi (Ground Truth vs PDDP-Full vs Coreset-PDDP)
-![Perbandingan Mask](outputs_t3code/comparison_mask.png)
+![Gbr. 3. Perbandingan Mask](outputs_t3code/comparison_mask.png)  
+*Gbr. 3. Perbandingan visual mask prediksi anomali ($1000 \times 900$, TNR=95%): Ground Truth, PDDP-Full, dan Coreset-PDDP 64k.*
 
 ---
 
-## 5. Kesimpulan
+## VI. KESIMPULAN
 
-1. Paradigma **Divide and Conquer** melalui *Principal Direction Divisive Partitioning (PDDP)* yang dipadukan dengan *Low-Dimensional PCA-6 Routing*, *Local Mahalanobis*, dan *Cascade Boundary Probing* berhasil memecahkan bottleneck komputasi deteksi anomali pada dataset `our_AgriFood` ($N=337.500$, $M=900.000$) hingga **di bawah 1 detik (`0,71 detik` full data, `0,45 detik` dengan coreset 64k)** pada CPU tanpa GPU.
-2. Secara adil (CPU-vs-CPU pada mesin yang sama), solusi utama menghasilkan speedup algoritmik sebesar **1.683x** terhadap Fair Vectorized Exact 1-NN (`19,92 menit`) dan **33.259x** terhadap implementasi baseline `main.py` (`6,56 jam`).
-3. Seluruh metrik kualitas deteksi (**ROC-AUC `0,8416`**, **PR-AUC `0,5996`**, **F1@TNR95 `0,5519`**, **Acc@TNR95 `0,9272`**) mengungguli baseline Exact 1-NN maupun `main.py` asli.
+Penerapan paradigma **Divide and Conquer** melalui **FastPDDP-Mahalanobis** (PDDP + PCA-6 *routing* + *Local Mahalanobis whitening* + *Cascade Boundary Probing*) berhasil menyelesaikan permasalahan deteksi anomali pada dataset `our_AgriFood` ($N=337.500$, $M=900.000$) secara sub-detik pada CPU tanpa GPU. Solusi utama **PDDP-Full** (100% data latih dan uji) mencapai waktu **0,71 detik** (*speedup* **1.683×** terhadap Fair Exact 1-NN dan **33.259×** terhadap `main.py`) dengan peningkatan performa di seluruh metrik (ROC-AUC `0,8416`, PR-AUC `0,5996`, F1@TNR95 `0,5519`, Acc@TNR95 `0,9272`), sementara varian **Coreset-PDDP 64k** mencapai **0,45 detik** dengan ROC-AUC tertinggi `0,8426`. Analisis empiris memvalidasi bahwa kompleksitas inferensi bersifat konstan $O(1)$ terhadap ukuran *memory bank* $N$.
 
 ---
 
-## 6. Daftar Pustaka
+## DAFTAR PUSTAKA
 
-1. Boley, D. (1998). *Principal Direction Divisive Partitioning*. Data Mining and Knowledge Discovery, 2(4), 325–344. https://doi.org/10.1023/A:1009740529316
-2. Carlotto, M. J. (2005). *A Cluster-Based Approach for Detecting Man-Made Objects and Changes in Imagery*. IEEE Transactions on Geoscience and Remote Sensing, 43(2), 374–387.
-3. Dasgupta, S., & Freund, Y. (2008). *Random Projection Trees and Low Dimensional Manifolds*. Proceedings of the 40th Annual ACM Symposium on Theory of Computing (STOC), 537–546.
-4. Muja, M., & Lowe, D. G. (2014). *Scalable Nearest Neighbor Algorithms for High Dimensional Data*. IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI), 36(11), 2227–2240.
-5. Defard, T., Setkov, A., Loesch, A., & Audigier, R. (2020). *PaDiM: a Patch Distribution Modeling Framework for Anomaly Detection and Localization*. ICPR Workshop on Industrial Machine Learning (arXiv:2011.08785).
-6. Roth, K., Pemula, L., Zepeda, J., Schölkopf, B., Brox, T., & Gehler, P. (2022). *Towards Total Recall in Industrial Anomaly Detection (PatchCore)*. IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 14318–14328.
-7. Bilal, M., & Hanif, M. S. (2025). *Fast Anomaly Detection for Vision-Based Industrial Inspection Using Cascades of Null Subspace PCA Detectors*. Sensors, 25.
+[1] K. Roth, L. Pemula, J. Zepeda, B. Schölkopf, T. Brox, and P. Gehler, "Towards Total Recall in Industrial Anomaly Detection," in *Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2022, pp. 14318–14328.  
+[2] T. Defard, A. Setkov, A. Loesch, and R. Audigier, "PaDiM: A Patch Distribution Modeling Framework for Anomaly Detection and Localization," in *Proc. ICPR Workshop Ind. Mach. Learn.*, 2020, arXiv:2011.08785.  
+[3] D. Boley, "Principal Direction Divisive Partitioning," *Data Mining and Knowledge Discovery*, vol. 2, no. 4, pp. 325–344, 1998.  
+[4] S. Dasgupta and Y. Freund, "Random Projection Trees and Low Dimensional Manifolds," in *Proc. 40th Annu. ACM Symp. Theory Comput. (STOC)*, 2008, pp. 537–546.  
+[5] M. J. Carlotto, "A Cluster-Based Approach for Detecting Man-Made Objects and Changes in Imagery," *IEEE Trans. Geosci. Remote Sens.*, vol. 43, no. 2, pp. 374–387, Feb. 2005.  
+[6] M. Muja and D. G. Lowe, "Scalable Nearest Neighbor Algorithms for High Dimensional Data," *IEEE Trans. Pattern Anal. Mach. Intell.*, vol. 36, no. 11, pp. 2227–2240, Nov. 2014.  
+[7] M. Bilal and M. S. Hanif, "Fast Anomaly Detection for Vision-Based Industrial Inspection Using Cascades of Null Subspace PCA Detectors," *Sensors*, vol. 25, 2025.
