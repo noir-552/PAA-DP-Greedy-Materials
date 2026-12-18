@@ -1,7 +1,8 @@
 # Deteksi Anomali Sub-Detik Menggunakan *Principal Direction Divisive Partitioning*, *Low-Dimensional PCA Routing*, *Local Mahalanobis*, dan *Cascade Boundary Probing*
 
-**`[Nama Anggota 1]`** (`[NIM 1]`) — Program Studi `[Nama Prodi]`, `[Nama Universitas]`  
-**`[Nama Anggota 2]`** (`[NIM 2]`) — Program Studi `[Nama Prodi]`, `[Nama Universitas]`
+**Nama:** Muhammad Farid Wijdan  
+**NRP:** 5054251042  
+**Mata Kuliah:** Perancangan dan Analisis Algoritma (PAA)
 
 ---
 
